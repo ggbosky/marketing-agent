@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Marketing Agent</title>
-<meta name="claude:search" content="Aplikace s marketingovým týmem AI agentů: vedoucí týmu a sedm specialistů (strategie, SEO, konverze, copywriting, reklamy, růst, launch a obchod). Uživatel s nimi chatuje, zadává úkoly celému týmu a prochází 53 marketingových dovedností. Světlý vzhled s modro-zeleným přechodem, skleněnou hlavičkou, ilustrovanými avatary a kulatými štítky, podobně jako moderní český tržiště.">
+<meta name="claude:search" content="Aplikace s marketingovým týmem AI agentů: vedoucí týmu a sedm specialistů (strategie, SEO, konverze, copywriting, reklamy, růst, launch a obchod). Uživatel s nimi chatuje přes Clauda (na claude.ai) nebo přes vlastní API klíč, zadává úkoly celému týmu a prochází 53 marketingových dovedností. Světlý vzhled s modro-zeleným přechodem, skleněnou hlavičkou, ilustrovanými avatary a kulatými štítky, podobně jako moderní český tržiště.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&family=Public+Sans:wght@400;500;600;700&display=swap">
@@ -169,6 +169,14 @@ body.chat #homeView{display:none}
 .cbox:focus-within{border-color:var(--blue)}
 .cbox textarea{max-height:200px;min-height:26px;padding:6px 0}
 .note{font-size:13px;color:var(--muted);margin-top:6px;text-align:center}
+.keybox{margin:10px 16px 0;padding:14px 16px;border-radius:16px;background:var(--bluebg);display:grid;gap:8px}
+.keybox[hidden]{display:none}
+.keybox b{font:600 18px/1.2 Barlow,sans-serif;color:var(--deep)}
+.keybox p{font-size:14px;color:var(--muted)}
+.keybox a{color:var(--blue)}
+.keybox .row{flex-wrap:nowrap}
+.keybox input{flex:1;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px}
+.linkbtn{border:0;background:none;color:var(--blue);font-size:13px;padding:0;text-decoration:underline;cursor:pointer}
 .warn{background:light-dark(#fff4e5,#3a2a12);color:light-dark(#7a4b00,#ffd8a0);padding:10px 14px;border-radius:12px;font-size:14px;margin:10px 16px 0}
 @media(max-width:860px){
  #chatView{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);height:calc(100dvh - 140px)}
@@ -225,7 +233,7 @@ dialog .row{justify-content:flex-end;margin-top:6px}
           <small>Klára ho rozdělí mezi specialisty a pošle ti jeden plán.</small>
           <textarea id="teamTask" placeholder="Např. Připrav launch nové funkce na březen…"></textarea>
           <div class="chips" id="taskChips"></div>
-          <div class="row"><span class="note" style="margin:0">Odpovídá Claude z tvého účtu</span><button class="btn blue" id="sendTeam">Odeslat <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button></div>
+          <div class="row"><span class="note" style="margin:0" id="whoAnswers">Odpovídá Claude z tvého účtu</span><button class="btn blue" id="sendTeam">Odeslat <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button></div>
         </div>
         <div class="panel team">
           <header><h3>Napiš specialistovi</h3><span class="tag g">7 lidí</span></header>
@@ -262,6 +270,11 @@ dialog .row{justify-content:flex-end;margin-top:6px}
   <section class="room">
     <div class="rhead" id="rhead"></div>
     <div class="warn" id="warn" hidden></div>
+    <form class="keybox" id="keybox" hidden>
+      <b>Zadej svůj API klíč od Anthropicu</b>
+      <p>Na této adrese chat běží přes tvůj vlastní klíč. Vytvoříš si ho na <a href="https://platform.claude.com/" target="_blank" rel="noopener">platform.claude.com</a> v sekci API keys. Klíč zůstane jen v tomhle prohlížeči a posílá se jen přímo Anthropicu. Každá zpráva se platí podle spotřeby (model Claude Opus 5.5).</p>
+      <div class="row"><input id="keyIn" type="password" placeholder="sk-ant-…" autocomplete="off" aria-label="API klíč"><button class="btn dark" id="keySave">Uložit klíč</button></div>
+    </form>
     <div class="msgs" id="msgs" aria-live="polite"></div>
     <div class="compose">
       <div class="chips" id="starters"></div>
@@ -269,7 +282,7 @@ dialog .row{justify-content:flex-end;margin-top:6px}
         <textarea id="input" rows="1" placeholder="Napiš zprávu…"></textarea>
         <button class="btn blue" id="send" aria-label="Odeslat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
       </div>
-      <p class="note">Tým nevidí na internet ani do tvých účtů. Podklady vlož přímo do zprávy.</p>
+      <p class="note">Tým nevidí na internet ani do tvých účtů. Podklady vlož přímo do zprávy. <button class="linkbtn" id="keyDrop" type="button" hidden>Odebrat API klíč</button></p>
     </div>
   </section>
 </main>
@@ -411,7 +424,7 @@ function mdInto(host, text){
       code{background:var(--chip);padding:1px 5px;border-radius:5px;font-size:.92em}pre{background:var(--chip);padding:10px 12px;border-radius:10px;overflow:auto}pre code{background:none;padding:0}
       table{border-collapse:collapse;font-size:14px;margin:.6em 0;display:block;overflow-x:auto}th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}th{background:var(--chip)}
       blockquote{margin:.6em 0;padding:.2em 0 .2em 12px;border-left:3px solid var(--green);color:var(--muted)}hr{border:0;border-top:1px solid var(--line);margin:1em 0}
-      :first-child{margin-top:0}</style>${html}`;
+       .b>:first-child{margin-top:0}.b>:last-child{margin-bottom:0}</style><div class="b">${html}</div>`;
   } else {
     root.innerHTML = `<div style="white-space:pre-wrap"></div>`;
     root.firstChild.textContent = text || "";
@@ -452,9 +465,11 @@ function show(view, id){
   }
 }
 function updateWarn(){
-  const w = $("#warn");
-  if (sampleReady && !sample) { w.hidden = false; w.textContent = "Chat funguje jen po otevření této stránky na claude.ai. Tady si můžeš tým a dovednosti jen prohlédnout."; }
-  else w.hidden = true;
+  const w = $("#warn"), kb = $("#keybox");
+  w.hidden = true; kb.hidden = true;
+  $("#keyDrop").hidden = !(apiMode && apiKey);
+  if (apiMode) kb.hidden = !!apiKey;
+  else if (sampleReady && !sample) { w.hidden = false; w.textContent = "Chat se teď nepodařilo spustit. Obnov stránku, nebo ji otevři na claude.ai."; }
   $("#send").disabled = S.busy || (sampleReady && !sample);
 }
 
@@ -532,12 +547,79 @@ function specialistTool(setStatus, signal){
     }};
 }
 
+/* Claude API mode (outside claude.ai, e.g. GitHub Pages): the viewer's own API key */
+const KEY = "ma.key", MODEL = "claude-opus-5-5";
+const SDK_URL = "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.14.0/+esm";
+let apiMode = false, apiKey = null, sdkP = null;
+try { apiKey = localStorage.getItem(KEY); } catch(e) {}
+function sdk(){ return sdkP || (sdkP = import(SDK_URL).then(m => m.default || m.Anthropic)); }
+function validInput(t, inp){
+  const sc = t.inputSchema || {};
+  if (!inp || typeof inp !== "object") return false;
+  return (sc.required || []).every(k => {
+    const v = inp[k], p = (sc.properties || {})[k] || {};
+    if (typeof v !== "string" || !v) return false;
+    return !p.enum || p.enum.includes(v);
+  });
+}
+async function apiSample(input, opts = {}){
+  const Anthropic = await sdk();
+  const client = new Anthropic({apiKey, dangerouslyAllowBrowser: true});
+  const tools = opts.tools || [];
+  const apiTools = tools.map(t => ({name: t.name, description: t.description, input_schema: t.inputSchema, eager_input_streaming: true}));
+  const messages = typeof input === "string" ? [{role: "user", content: input}] : input.map(m => ({role: m.role, content: m.content}));
+  let whole = "", turns = 0, retries = 0;
+  try {
+    while (true) {
+      if (++turns > 16) { whole += "\n\n*(Příliš mnoho kroků, zastaveno.)*"; break; }
+      const base = whole ? whole + "\n\n" : "";
+      let cur = "";
+      const stream = client.beta.messages.stream({
+        model: MODEL, max_tokens: 64000, output_config: {effort: "medium"},
+        betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
+        messages, ...(apiTools.length ? {tools: apiTools} : {})
+      }, {signal: opts.signal});
+      stream.on("text", d => { cur += d; opts.onText && opts.onText({text: base + cur, delta: d}); });
+      let msg;
+      try { msg = await stream.finalMessage(); retries = 0; }
+      catch (e) {
+        if (e instanceof Anthropic.APIError || e instanceof Anthropic.APIUserAbortError || retries++ >= 2) throw e;
+        turns--; continue; /* unparseable tool input or dropped connection: re-issue the turn */
+      }
+      const text = msg.content.filter(b => b.type === "text").map(b => b.text).join("");
+      if (text) whole = base + text;
+      if (msg.stop_reason === "refusal") { whole += "\n\n*(Claude tuhle žádost odmítl zpracovat.)*"; break; }
+      if (msg.stop_reason === "pause_turn") { messages.push({role: "assistant", content: msg.content}); continue; }
+      const uses = msg.content.filter(b => b.type === "tool_use");
+      if (msg.stop_reason === "max_tokens") return {text: whole, truncated: true};
+      if (!uses.length) break;
+      messages.push({role: "assistant", content: msg.content});
+      const results = await Promise.all(uses.map(async u => {
+        const t = tools.find(x => x.name === u.name);
+        if (!t || !validInput(t, u.input)) return {type: "tool_result", tool_use_id: u.id, is_error: true, content: JSON.stringify({INVALID_JSON: JSON.stringify(u.input)})};
+        try { const r = await t.execute(u.input); return {type: "tool_result", tool_use_id: u.id, content: typeof r === "string" ? r : JSON.stringify(r)}; }
+        catch (e) { if (e && e.code === "aborted") throw e; return {type: "tool_result", tool_use_id: u.id, is_error: true, content: String((e && e.message) || e)}; }
+      }));
+      messages.push({role: "user", content: results});
+    }
+  } catch (e) {
+    if (e && e.code) throw e;
+    const code = e instanceof Anthropic.APIUserAbortError ? "aborted"
+      : e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError ? "auth"
+      : e instanceof Anthropic.RateLimitError ? "rate_limited"
+      : e instanceof Anthropic.BadRequestError && /credit|billing/i.test(e.message || "") ? "credit"
+      : "error";
+    throw {code, message: (e && e.message) || String(e), text: whole};
+  }
+  return {text: whole, truncated: false};
+}
+
 /* send */
 let ctrl = null;
 async function send(text){
   text = (text || "").trim();
   if (!text || S.busy) return;
-  if (!sample) { sampleReady = true; updateWarn(); return; }
+  if (!sample) { sampleReady = true; updateWarn(); if (apiMode) $("#keyIn").focus(); return; }
   const a = byId[S.cur], id = a.id;
   const list = S.chats[id] = S.chats[id] || [];
   list.push({r:"u", c:text, t:Date.now()});
@@ -564,9 +646,11 @@ async function send(text){
     if (res.truncated) out += "\n\n*(Odpověď byla zkrácena. Napiš „pokračuj“.)*";
   } catch (e) {
     const partial = (e && e.text) || out;
-    const why = e && e.name === "AbortError" || (e && e.code === "aborted") ? "Zastaveno." :
+    const why = (e && (e.name === "AbortError" || e.code === "aborted")) ? "Zastaveno." :
       e && e.code === "rate_limited" ? "Příliš mnoho dotazů najednou. Zkus to za chvíli." :
       e && e.code === "not_granted" ? "Chat nemá povolení používat Clauda. Povol ho, až se stránka zeptá." :
+      e && e.code === "auth" ? "API klíč nefunguje. Zkontroluj ho (dole pod chatem: Odebrat API klíč) a zadej znovu." :
+      e && e.code === "credit" ? "Na API účtu došel kredit nebo je překročený limit. Dobij ho na platform.claude.com." :
       "Něco se pokazilo" + (e && e.message ? ": " + e.message : ".");
     out = (partial ? partial + "\n\n" : "") + `*${why}*`;
   }
@@ -642,7 +726,15 @@ if (use) {
     saveLocal();
     if (document.body.classList.contains("chat") && !S.busy) renderMsgs();
   }).catch(() => {});
-} else { sampleReady = true; updateWarn(); }
+} else { apiMode = true; $("#whoAnswers").textContent = "Odpovídá Claude přes tvůj API klíč"; if (apiKey) sample = apiSample; sampleReady = true; updateWarn(); }
+$("#keybox").addEventListener("submit", e => {
+  e.preventDefault();
+  const v = $("#keyIn").value.trim(); if (!v) return;
+  apiKey = v; $("#keyIn").value = "";
+  try { localStorage.setItem(KEY, v); } catch(err) {}
+  sample = apiSample; updateWarn(); $("#input").focus();
+});
+$("#keyDrop").onclick = () => { apiKey = null; try { localStorage.removeItem(KEY); } catch(err) {} sample = null; updateWarn(); };
 }
 </script>
 </body>
